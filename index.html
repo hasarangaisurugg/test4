@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maliban Packing Spec Finder</title>
+<style>
+  :root {
+    --ink: #1a1208;
+    --paper: #f5ede0;
+    --card: #fffdf8;
+    --line: #d8c4a0;
+    --brand: #b8241f;
+    --brand-dark: #8a1a16;
+    --gold: #c8911f;
+    --muted: #7a6a52;
+    --shadow: rgba(80,50,10,0.12);
+    --carton: #1a5a6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 0 0 60px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+    color: #fff7ec;
+    padding: 22px 18px 18px;
+    box-shadow: 0 3px 14px var(--shadow);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar .kicker {
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    opacity: 0.8; font-weight: 600;
+  }
+  .topbar h1 {
+    font-size: 22px; font-weight: 800; letter-spacing: -0.3px; margin-top: 2px;
+  }
+  .topbar .doc {
+    font-size: 11px; opacity: 0.75; margin-top: 4px;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 18px; }
+  .search-box { position: relative; margin-bottom: 14px; }
+  #search {
+    width: 100%; padding: 14px 16px 14px 44px; font-size: 16px;
+    border: 2px solid var(--line); border-radius: 12px;
+    background: var(--card); color: var(--ink); outline: none;
+    transition: border-color .15s;
+  }
+  #search:focus { border-color: var(--brand); }
+  .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: .45; }
+
+  label.field { display:block; font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted); margin: 0 2px 6px; }
+  select {
+    width: 100%; padding: 13px 14px; font-size: 16px; border: 2px solid var(--line);
+    border-radius: 12px; background: var(--card); color: var(--ink); outline: none;
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b8241f' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+  select:focus { border-color: var(--brand); }
+  .field-group { margin-bottom: 14px; }
+
+  .result { margin-top: 8px; }
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty svg { opacity: .3; margin-bottom: 12px; }
+  .empty p { font-size: 15px; }
+
+  .card {
+    background: var(--card); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 6px 22px var(--shadow); border: 1px solid var(--line);
+    animation: pop .25s ease;
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .card-head {
+    background: linear-gradient(135deg, #2a1d0c, #4a3415);
+    color: #fff7ec; padding: 18px 20px; position: relative;
+  }
+  .card-head .no-badge {
+    position: absolute; top: 16px; right: 18px;
+    background: var(--gold); color: #2a1d0c; font-weight: 800; font-size: 12px;
+    padding: 4px 10px; border-radius: 20px; letter-spacing: .5px;
+  }
+  .card-head h2 { font-size: 21px; font-weight: 800; padding-right: 60px; }
+  .card-head .weight {
+    display: inline-block; margin-top: 8px; background: var(--brand);
+    color: #fff; font-weight: 700; font-size: 15px; padding: 4px 14px; border-radius: 8px;
+  }
+
+  .section-label {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; padding: 12px 18px 0;
+    background: var(--card);
+  }
+  .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+  .spec { background: var(--card); padding: 16px 18px; }
+  .spec.full { grid-column: 1 / -1; }
+  .spec .k {
+    font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; margin-bottom: 4px;
+  }
+  .spec .v { font-size: 24px; font-weight: 800; color: var(--ink); }
+  .spec .v small { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .spec .v.txt { font-size: 17px; }
+  .spec .v.na { color: var(--muted); font-weight: 600; font-size: 18px; }
+
+  .spec.carton .v { color: var(--carton); }
+
+  .pill { display:inline-block; padding: 3px 12px; border-radius: 20px; font-size: 15px; font-weight: 700; }
+  .pill.A { background: #e8f0d8; color: #4a6b1a; }
+  .pill.B { background: #fde8d8; color: #b35418; }
+  .pill.dash { background: #ece4d4; color: var(--muted); }
+  .pill.scatter { background: #e4dcf2; color: #5a3a8a; }
+  .pill.design { background: #d8ecf0; color: #1a5a6b; }
+
+  .note {
+    background: #fff4e0; border-left: 4px solid var(--gold);
+    padding: 12px 16px; margin: 0; font-size: 13px; color: #6b5420;
+  }
+  .note b { color: var(--brand-dark); }
+  .note.carton-missing { background: #eef4f5; border-left-color: var(--carton); color: #2a4a52; }
+
+  .count { font-size: 12px; color: var(--muted); text-align: right; margin: 10px 2px 0; }
+  .foot { text-align: center; font-size: 11px; color: var(--muted); margin-top: 30px; opacity: .7; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap" style="padding-top:0;padding-bottom:0;">
+      <div class="kicker">Maliban Biscuit &middot; QA R&amp;D</div>
+      <h1>Packing Spec Finder</h1>
+      <div class="doc">Slug, gauge, wrapper, print &amp; carton specs</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="search-box">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="search" type="text" placeholder="Search biscuit name..." autocomplete="off">
+    </div>
+
+    <div class="field-group">
+      <label class="field" for="product">Product</label>
+      <select id="product"></select>
+    </div>
+
+    <div class="field-group" id="weight-group" style="display:none;">
+      <label class="field" for="weight">Pack size / weight</label>
+      <select id="weight"></select>
+    </div>
+
+    <div class="result" id="result">
+      <div class="empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <p>Pick a biscuit to see its packing parameters.</p>
+      </div>
+    </div>
+    <div class="count" id="count"></div>
+    <div class="foot">Offline reference &middot; works on phone &amp; PC</div>
+  </div>
+
+<script>
+const DATA = [{"no": 1, "product": "Butter Cookies (SLAL)", "weight": "16g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 102, "width": 160, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 2, "product": "Baby Rusk - Original/Apple/Banana", "weight": "70g / 125g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 128, "width": 160, "print": "Design", "unwinding": "-", "pktPerCarton": null, "cartonKg": null}, {"no": 2, "product": "Cheese Puff", "weight": "25g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 112, "width": 168, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 3, "product": "Cheese Puff", "weight": "200g", "slug": "190", "gauge": "192", "length": 268, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 6.0}, {"no": 4, "product": "Cheese Bit (Small-SLAL)", "weight": "15g", "slug": "Form Filling", "gauge": "", "length": 112, "width": 250, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 5, "product": "Cheese Bit", "weight": "25g", "slug": "Form Filling", "gauge": "", "length": 153, "width": 250, "print": "Design", "unwinding": "B", "pktPerCarton": 60, "cartonKg": 1.5}, {"no": 6, "product": "Cheese Bit", "weight": "80g", "slug": "Form Filling", "gauge": "", "length": 180, "width": 275, "print": "Design", "unwinding": "B", "pktPerCarton": 25, "cartonKg": 2.0}, {"no": 7, "product": "Cheese Bit", "weight": "170g", "slug": "Form Filling", "gauge": "", "length": 240, "width": 330, "print": "Scatter", "unwinding": "-", "pktPerCarton": 15, "cartonKg": 2.6}, {"no": 8, "product": "Chekkers Coffee Cookie", "weight": "90g", "slug": "95", "gauge": "97", "length": 174, "width": 205, "print": "Design", "unwinding": "A", "pktPerCarton": 50, "cartonKg": 4.5}, {"no": 9, "product": "Chekkers Coffee Cookie", "weight": "195g", "slug": "Tray", "gauge": "", "length": 215, "width": 360, "print": "Design", "unwinding": "B", "pktPerCarton": 12, "cartonKg": 2.2}, {"no": 10, "product": "Chocolate Cream", "weight": "23g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 95, "width": 160, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 11, "product": "Chocolate Cream", "weight": "45g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 128, "width": 160, "print": "Design", "unwinding": "B", "pktPerCarton": 96, "cartonKg": 4.3}, {"no": 12, "product": "Chocolate Cream", "weight": "65g", "slug": "77", "gauge": "78", "length": 146, "width": 195, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 13, "product": "Chocolate Cream", "weight": "100g", "slug": "115", "gauge": "117", "length": 188, "width": 195, "print": "Design", "unwinding": "B", "pktPerCarton": 50, "cartonKg": 5.0}, {"no": 14, "product": "Chocolate Cream", "weight": "200g", "slug": "95", "gauge": "97", "length": 200, "width": 261, "print": "Design", "unwinding": "B", "pktPerCarton": 12, "cartonKg": 2.4}, {"no": 15, "product": "Chocolate Cream", "weight": "300g", "slug": "115", "gauge": "117", "length": 195, "width": 341, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 16, "product": "Chocolate Cream", "weight": "400g", "slug": "115", "gauge": "117", "length": 238, "width": 341, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.6}, {"no": 17, "product": "Chocolate Cream", "weight": "500g", "slug": "140", "gauge": "142", "length": 238, "width": 390, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 2.0}, {"no": 18, "product": "Chocolate Cream Less Sugar", "weight": "100g", "slug": "115", "gauge": "117", "length": 188, "width": 195, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 19, "product": "Chocolate Cream Less Sugar", "weight": "200g", "slug": "95", "gauge": "97", "length": 200, "width": 261, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 20, "product": "Chick Bit", "weight": "30g", "slug": "Form Filling", "gauge": "", "length": 145, "width": 250, "print": "Design", "unwinding": "B", "pktPerCarton": 60, "cartonKg": 1.8}, {"no": 21, "product": "Chick Bit", "weight": "80g", "slug": "Form Filling", "gauge": "", "length": 170, "width": 275, "print": "Design", "unwinding": "B", "pktPerCarton": 40, "cartonKg": 3.2}, {"no": 22, "product": "Chocolate Marie", "weight": "75g", "slug": "100", "gauge": "101", "length": 181, "width": 195, "print": "Design", "unwinding": "A", "pktPerCarton": 60, "cartonKg": 4.5}, {"no": 23, "product": "Chocolate Marie", "weight": "300g", "slug": "100", "gauge": "101", "length": 268, "width": 336, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.2}, {"no": 24, "product": "Chocolate Puff", "weight": "100g", "slug": "95", "gauge": "97", "length": 178, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 3.0}, {"no": 25, "product": "Chocolate Puff", "weight": "150g", "slug": "142", "gauge": "144", "length": 222, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 26, "product": "Chocolate Puff", "weight": "200g", "slug": "190", "gauge": "192", "length": 268, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 6.0}, {"no": 27, "product": "Choco Sorties", "weight": "325g", "slug": "125", "gauge": "126", "length": 248, "width": 385, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 28, "product": "Cracker Thins", "weight": "95g", "slug": "95", "gauge": "92", "length": 178, "width": 240, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": null}, {"no": 29, "product": "Cracker Thins", "weight": "190g", "slug": "190", "gauge": "192", "length": 268, "width": 240, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": null}, {"no": 30, "product": "Custard Cream", "weight": "100g", "slug": "115", "gauge": "117", "length": 195, "width": 195, "print": "Design", "unwinding": "B", "pktPerCarton": 50, "cartonKg": 5.0}, {"no": 31, "product": "Custard Cream", "weight": "200g", "slug": "95", "gauge": "97", "length": 200, "width": 261, "print": "Design", "unwinding": "B", "pktPerCarton": 12, "cartonKg": null}, {"no": 32, "product": "Custard Cream", "weight": "410g", "slug": "115", "gauge": "117", "length": 238, "width": 341, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.6}, {"no": 33, "product": "Double Twist Cookie", "weight": "85g", "slug": "95", "gauge": "97", "length": 174, "width": 180, "print": "Design", "unwinding": "A", "pktPerCarton": 50, "cartonKg": 4.3}, {"no": 34, "product": "Digestive Biscuits", "weight": "90g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 110, "width": 170, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 35, "product": "Double Twist Cookie", "weight": "170g", "slug": "Tray", "gauge": "", "length": 215, "width": 360, "print": "Design", "unwinding": "-", "pktPerCarton": 12, "cartonKg": 2.0}, {"no": 36, "product": "Family Collection", "weight": "250g", "slug": "Tray", "gauge": "", "length": 315, "width": 275, "print": "Scatter", "unwinding": "-", "pktPerCarton": 10, "cartonKg": 2.5}, {"no": 37, "product": "Gem", "weight": "40g", "slug": "Form Filling", "gauge": "", "length": 145, "width": 250, "print": "Design", "unwinding": "-", "pktPerCarton": null, "cartonKg": null}, {"no": 38, "product": "Gem", "weight": "100g", "slug": "Form Filling", "gauge": "", "length": 190, "width": 330, "print": "Design", "unwinding": "B", "pktPerCarton": 50, "cartonKg": 5.0}, {"no": 39, "product": "Gift Selection (Two packets of tea time)", "weight": "400g", "slug": "Tray", "gauge": "", "length": 315, "width": 330, "print": "Scatter", "unwinding": "-", "pktPerCarton": 10, "cartonKg": 4.0}, {"no": 40, "product": "Gold Marie", "weight": "13g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 95, "width": 165, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 41, "product": "Gold Marie", "weight": "50g", "slug": "62", "gauge": "63", "length": 143, "width": 195, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 42, "product": "Gold Marie", "weight": "80g", "slug": "100", "gauge": "101", "length": 181, "width": 195, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 43, "product": "Gold Marie", "weight": "165g", "slug": "103", "gauge": "104", "length": 167, "width": 335, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 44, "product": "Gold Marie", "weight": "240g", "slug": "103", "gauge": "104", "length": 217, "width": 335, "print": "Design", "unwinding": "B", "pktPerCarton": 12, "cartonKg": 2.8}, {"no": 45, "product": "Gold Marie", "weight": "350g", "slug": "100", "gauge": "101", "length": 267, "width": 352, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.3}, {"no": 46, "product": "Hawaiian Cookies", "weight": "100g", "slug": "95", "gauge": "96", "length": 165, "width": 224, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 3.0}, {"no": 47, "product": "Hawaiian Cookies", "weight": "200g", "slug": "95", "gauge": "96", "length": 186, "width": 312, "print": "Design", "unwinding": "B", "pktPerCarton": 24, "cartonKg": 4.8}, {"no": 48, "product": "Inguru Biscuit", "weight": "12g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 95, "width": 140, "print": "Scatter", "unwinding": "-", "pktPerCarton": null, "cartonKg": null}, {"no": 49, "product": "Inguru Biscuit", "weight": "40g", "slug": "47", "gauge": "49", "length": 125, "width": 177, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 50, "product": "Inguru Biscuit", "weight": "80g", "slug": "98", "gauge": "99", "length": 174, "width": 178, "print": "Design", "unwinding": "A", "pktPerCarton": 50, "cartonKg": 4.0}, {"no": 51, "product": "Inguru Biscuit", "weight": "240g", "slug": "95", "gauge": "96", "length": 197, "width": 315, "print": "Design", "unwinding": "B", "pktPerCarton": 24, "cartonKg": 5.8}, {"no": 52, "product": "Inguru Biscuit", "weight": "370g", "slug": "110", "gauge": "111", "length": 242, "width": 355, "print": "Design", "unwinding": "B", "pktPerCarton": 6, "cartonKg": 2.2}, {"no": 53, "product": "Inguru Biscuit Less Sugar", "weight": "80g", "slug": "98", "gauge": "99", "length": 174, "width": 178, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 54, "product": "Inguru Biscuit Less Sugar", "weight": "240g", "slug": "95", "gauge": "96", "length": 197, "width": 315, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 55, "product": "Imorre Choco Dilight", "weight": "90g", "slug": "Tray", "gauge": "", "length": 305, "width": 240, "print": "Scatter", "unwinding": "-", "pktPerCarton": 18, "cartonKg": null}, {"no": 56, "product": "Krisco Bites", "weight": "30g", "slug": "Form Filling", "gauge": "", "length": 145, "width": 250, "print": "Design", "unwinding": "B", "pktPerCarton": 60, "cartonKg": 1.8}, {"no": 57, "product": "Krisco Bites", "weight": "100g", "slug": "Form Filling", "gauge": "", "length": 160, "width": 330, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 58, "product": "Krisco", "weight": "170g", "slug": "Form Filling", "gauge": "", "length": 240, "width": 330, "print": "Scatter", "unwinding": "-", "pktPerCarton": 15, "cartonKg": 2.6}, {"no": 59, "product": "Kritz Bite", "weight": "20g", "slug": "Form Filling", "gauge": "", "length": 145, "width": 250, "print": "Design", "unwinding": "B", "pktPerCarton": 60, "cartonKg": 1.2}, {"no": 60, "product": "Kritz", "weight": "170g", "slug": "Form Filling", "gauge": "", "length": 240, "width": 330, "print": "Scatter", "unwinding": "-", "pktPerCarton": 15, "cartonKg": 2.6}, {"no": 61, "product": "Lemon Puff", "weight": "24g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 112, "width": 168, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 62, "product": "Lemon Puff", "weight": "100g", "slug": "95", "gauge": "97", "length": 178, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 3.0}, {"no": 63, "product": "Lemon Puff", "weight": "150g", "slug": "142", "gauge": "144", "length": 222, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 64, "product": "Lemon Puff", "weight": "200g", "slug": "190", "gauge": "192", "length": 268, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 6.0}, {"no": 65, "product": "Lemon Puff (200gX2)", "weight": "400g", "slug": "190", "gauge": "192", "length": 268, "width": 246, "print": "Scatter", "unwinding": "-", "pktPerCarton": 14, "cartonKg": 5.6}, {"no": 66, "product": "Lemon Puff Less Sugar", "weight": "100g", "slug": "95", "gauge": "97", "length": 178, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 67, "product": "Lemon Puff Less Sugar", "weight": "200g", "slug": "190", "gauge": "192", "length": 268, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 68, "product": "Light Marie", "weight": "50g", "slug": "100", "gauge": "101", "length": 181, "width": 186, "print": "Design", "unwinding": "A", "pktPerCarton": 60, "cartonKg": 3.0}, {"no": 69, "product": "Light Marie", "weight": "220g", "slug": "100", "gauge": "101", "length": 267, "width": 350, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 0.9}, {"no": 70, "product": "Lincoln", "weight": "90g", "slug": "100", "gauge": "101", "length": 181, "width": 180, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 71, "product": "Lincoln", "weight": "270g", "slug": "103", "gauge": "104", "length": 203, "width": 331, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 72, "product": "Milky Cookie (MSC -Toyota)", "weight": "12g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 95, "width": 165, "print": "Scatter", "unwinding": "-", "pktPerCarton": null, "cartonKg": null}, {"no": 73, "product": "Milk Short Cake", "weight": "40g", "slug": "47", "gauge": "49", "length": 125, "width": 177, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 74, "product": "Milk Short Cake", "weight": "85g", "slug": "98", "gauge": "99", "length": 174, "width": 180, "print": "Design", "unwinding": "A", "pktPerCarton": 50, "cartonKg": 4.3}, {"no": 75, "product": "Milk Short Cake", "weight": "200g", "slug": "115", "gauge": "117", "length": 155, "width": 353, "print": "Design", "unwinding": "B", "pktPerCarton": 24, "cartonKg": 4.8}, {"no": 76, "product": "Milk Short Cake", "weight": "390g", "slug": "110", "gauge": "112", "length": 242, "width": 355, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 77, "product": "Milky Sorties", "weight": "38g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 145, "width": 180, "print": "Design", "unwinding": "B", "pktPerCarton": 96, "cartonKg": null}, {"no": 78, "product": "Milky Sorties", "weight": "325g", "slug": "125", "gauge": "126", "length": 242, "width": 375, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.3}, {"no": 79, "product": "Nice", "weight": "100g", "slug": "66", "gauge": "67", "length": 143, "width": 260, "print": "Design", "unwinding": "A", "pktPerCarton": 60, "cartonKg": 6.0}, {"no": 80, "product": "Nice", "weight": "190g", "slug": "123", "gauge": "125", "length": 200, "width": 258, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 81, "product": "Nice", "weight": "280g", "slug": "90", "gauge": "92", "length": 208, "width": 302, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 82, "product": "Nice", "weight": "400g", "slug": "90", "gauge": "92", "length": 276, "width": 302, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 83, "product": "Nice", "weight": "435g", "slug": "95", "gauge": "97", "length": 286, "width": 312, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.7}, {"no": 84, "product": "Orange Cream", "weight": "100g", "slug": "115", "gauge": "117", "length": 188, "width": 195, "print": "Design", "unwinding": "B", "pktPerCarton": 50, "cartonKg": 5.0}, {"no": 85, "product": "Orange Cream", "weight": "200g", "slug": "95", "gauge": "97", "length": 200, "width": 261, "print": "Design", "unwinding": "B", "pktPerCarton": 12, "cartonKg": null}, {"no": 86, "product": "Orange Cream", "weight": "410g", "slug": "115", "gauge": "117", "length": 238, "width": 341, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.6}, {"no": 87, "product": "Real Bran Cracker", "weight": "14g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 108, "width": 185, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 88, "product": "Real Bran Cracker", "weight": "140g", "slug": "115", "gauge": "117", "length": 210, "width": 285, "print": "Design", "unwinding": "B", "pktPerCarton": 40, "cartonKg": 5.6}, {"no": 89, "product": "Real Bran Cracker", "weight": "210g", "slug": "165", "gauge": "167", "length": 264, "width": 285, "print": "Design", "unwinding": "-", "pktPerCarton": 24, "cartonKg": 5.0}, {"no": 90, "product": "Roundies", "weight": "40g", "slug": "Tray", "gauge": "", "length": 175, "width": 240, "print": "Scatter", "unwinding": "-", "pktPerCarton": 36, "cartonKg": null}, {"no": 91, "product": "Roundies", "weight": "100g", "slug": "Tray", "gauge": "", "length": 280, "width": 240, "print": "Design", "unwinding": "B", "pktPerCarton": 48, "cartonKg": null}, {"no": 92, "product": "Double Cream (Vanilla/Choco)", "weight": "100g", "slug": "115", "gauge": "117", "length": 188, "width": 195, "print": "Design", "unwinding": "B", "pktPerCarton": 50, "cartonKg": 5.0}, {"no": 93, "product": "Double Cream vanilla/Strawberry", "weight": "100g", "slug": "115", "gauge": "117", "length": 188, "width": 195, "print": "Design", "unwinding": "B", "pktPerCarton": 50, "cartonKg": 5.0}, {"no": 94, "product": "Real Temptation Dark/Coffee/White Chocolate/Hazelnut -90g- 15g*6 packets", "weight": "90g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 90, "width": 150, "print": "Design", "unwinding": "A", "pktPerCarton": 24, "cartonKg": 2.2}, {"no": 95, "product": "Smart Cream Cracker 15g*6 packets", "weight": "16g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 112, "width": 185, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 96, "product": "Smart Cream Cracker", "weight": "34g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 120, "width": 220, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 97, "product": "Smart Cream Cracker Buddy", "weight": "85g", "slug": "105", "gauge": "107", "length": 190, "width": 238, "print": "Design", "unwinding": "A", "pktPerCarton": 48, "cartonKg": 4.1}, {"no": 98, "product": "Smart Cream Cracker Buddy", "weight": "230g", "slug": "102", "gauge": "104", "length": 244, "width": 320, "print": "Design", "unwinding": "B", "pktPerCarton": 12, "cartonKg": 2.8}, {"no": 99, "product": "Smart Cream Cracker", "weight": "125g", "slug": "115", "gauge": "117", "length": 210, "width": 285, "print": "Design", "unwinding": "B", "pktPerCarton": 48, "cartonKg": 6.0}, {"no": 100, "product": "Smart Cream Cracker", "weight": "190g", "slug": "165", "gauge": "167", "length": 264, "width": 285, "print": "Design", "unwinding": "B", "pktPerCarton": 40, "cartonKg": 7.6}, {"no": 101, "product": "Smart Cream Cracker", "weight": "330g", "slug": "144", "gauge": "146", "length": 226, "width": 450, "print": "Design", "unwinding": "B", "pktPerCarton": 8, "cartonKg": 2.6}, {"no": 102, "product": "Smart Cream Cracker", "weight": "400g", "slug": "108", "gauge": "110", "length": 293, "width": 378, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 103, "product": "Smart Cracker", "weight": "500g", "slug": "144", "gauge": "146", "length": 293, "width": 450, "print": "Design", "unwinding": "B", "pktPerCarton": 8, "cartonKg": 4.0}, {"no": 104, "product": "Sugar Free 14g*6 packets", "weight": "85g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 95, "width": 140, "print": "Design", "unwinding": "A", "pktPerCarton": 24, "cartonKg": 2.0}, {"no": 105, "product": "Sugar Free", "weight": "110g", "slug": "90", "gauge": "92", "length": 165, "width": 240, "print": "Design", "unwinding": "B", "pktPerCarton": 30, "cartonKg": 3.3}, {"no": 106, "product": "Sugar Free", "weight": "220g", "slug": "180", "gauge": "162", "length": 255, "width": 240, "print": "Design", "unwinding": "B", "pktPerCarton": 30, "cartonKg": 6.6}, {"no": 107, "product": "Snackers (Cheese & Chili/Masala/Spicy/Sweet Chilli/Tomato)", "weight": "25g", "slug": "Form Filling", "gauge": "", "length": 145, "width": 250, "print": "Design", "unwinding": "B", "pktPerCarton": 80, "cartonKg": 2.0}, {"no": 108, "product": "Snackers (Masala/Sweet Chilli)", "weight": "15g", "slug": "Form Filling", "gauge": "", "length": 110, "width": 250, "print": "Design", "unwinding": "B", "pktPerCarton": null, "cartonKg": null}, {"no": 109, "product": "Spicy Cracker", "weight": "11g", "slug": "Horizontal Flow Wrapping", "gauge": "", "length": 112, "width": 158, "print": "Design", "unwinding": "A", "pktPerCarton": null, "cartonKg": null}, {"no": 110, "product": "Spicy Cracker", "weight": "85g", "slug": "95", "gauge": "97", "length": 178, "width": 240, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 2.6}, {"no": 111, "product": "Spicy Cracker", "weight": "170g", "slug": "190", "gauge": "192", "length": 258, "width": 240, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 5.1}, {"no": 112, "product": "Sorties", "weight": "50g", "slug": "95", "gauge": "96", "length": 174, "width": 177, "print": "Design", "unwinding": "A", "pktPerCarton": 60, "cartonKg": 3.0}, {"no": 113, "product": "Tea Time Assortment", "weight": "200g", "slug": "Tray", "gauge": "", "length": 315, "width": 330, "print": "Scatter", "unwinding": "-", "pktPerCarton": 15, "cartonKg": 3.0}, {"no": 114, "product": "Veggie Cracker", "weight": "85g", "slug": "95", "gauge": "97", "length": 178, "width": 240, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 2.6}, {"no": 115, "product": "Veggie Cracker", "weight": "170g", "slug": "190", "gauge": "192", "length": 258, "width": 240, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 5.1}, {"no": 116, "product": "White Chocolate Puff", "weight": "200g", "slug": "190", "gauge": "192", "length": 268, "width": 246, "print": "Design", "unwinding": "A", "pktPerCarton": 30, "cartonKg": 6.0}, {"no": 117, "product": "Yoyo-(Chocolate/vanilla)", "weight": "50g", "slug": "95", "gauge": "96", "length": 174, "width": 177, "print": "Design", "unwinding": "A", "pktPerCarton": 60, "cartonKg": 3.0}, {"no": 118, "product": "Yoyo-Chocolate/vanilla", "weight": "240g", "slug": "105", "gauge": "106", "length": 242, "width": 335, "print": "Design", "unwinding": "B", "pktPerCarton": 4, "cartonKg": 1.0}];
+
+const $ = s => document.querySelector(s);
+const searchEl = $('#search');
+const productEl = $('#product');
+const weightGroup = $('#weight-group');
+const weightEl = $('#weight');
+const resultEl = $('#result');
+const countEl = $('#count');
+
+let products = [];
+
+function uniqueProducts(filter) {
+  const f = (filter||'').trim().toLowerCase();
+  const seen = new Set();
+  const list = [];
+  DATA.forEach(r => {
+    if (f && !r.product.toLowerCase().includes(f)) return;
+    if (!seen.has(r.product)) { seen.add(r.product); list.push(r.product); }
+  });
+  return list.sort((a,b)=>a.localeCompare(b));
+}
+
+function rebuildProducts() {
+  products = uniqueProducts(searchEl.value);
+  productEl.innerHTML = '<option value="">-- Select a biscuit --</option>' +
+    products.map(p => '<option value="'+escapeAttr(p)+'">'+escapeHtml(p)+'</option>').join('');
+  weightGroup.style.display = 'none';
+  countEl.textContent = products.length + ' biscuit' + (products.length===1?'':'s') + ' listed';
+  showEmpty();
+}
+
+function onProductChange() {
+  const p = productEl.value;
+  if (!p) { weightGroup.style.display='none'; showEmpty(); return; }
+  const variants = DATA.filter(r => r.product === p);
+  if (variants.length === 1) {
+    weightGroup.style.display = 'none';
+    renderCard(variants[0]);
+  } else {
+    weightGroup.style.display = 'block';
+    weightEl.innerHTML = variants.map((r,i) =>
+      '<option value="'+i+'">'+escapeHtml(r.weight)+'</option>').join('');
+    renderCard(variants[0]);
+  }
+}
+
+function onWeightChange() {
+  const p = productEl.value;
+  const variants = DATA.filter(r => r.product === p);
+  renderCard(variants[+weightEl.value]);
+}
+
+function pill(val) {
+  const v = (val||'').toString().trim();
+  if (v === 'A') return '<span class="pill A">A</span>';
+  if (v === 'B') return '<span class="pill B">B</span>';
+  if (v === '-' || v === '') return '<span class="pill dash">N/A</span>';
+  return '<span class="pill dash">'+escapeHtml(v)+'</span>';
+}
+function printPill(val) {
+  const v = (val||'').toString().trim();
+  if (v.toLowerCase()==='scatter') return '<span class="pill scatter">Scatter</span>';
+  if (v.toLowerCase()==='design') return '<span class="pill design">Design</span>';
+  return '<span class="pill dash">'+escapeHtml(v)+'</span>';
+}
+
+const SPECIAL = ['Horizontal Flow Wrapping','Form Filling','Tray'];
+
+function renderCard(r) {
+  const isSpecial = SPECIAL.includes(r.slug);
+  let stackBlock;
+  if (isSpecial) {
+    stackBlock =
+      '<div class="spec full"><div class="k">Biscuit Stack</div>'+
+      '<div class="v txt">'+escapeHtml(r.slug)+'</div></div>';
+  } else {
+    stackBlock =
+      '<div class="spec"><div class="k">Slug Length</div><div class="v">'+escapeHtml(r.slug)+' <small>mm</small></div></div>'+
+      '<div class="spec"><div class="k">Gauge</div><div class="v">'+escapeHtml(r.gauge)+' <small>mm</small></div></div>';
+  }
+
+  const hasPkt = (r.pktPerCarton !== null && r.pktPerCarton !== undefined);
+  const hasKg = (r.cartonKg !== null && r.cartonKg !== undefined);
+
+  const pktCell = hasPkt
+    ? '<div class="v">'+r.pktPerCarton+' <small>pkts</small></div>'
+    : '<div class="v na">&mdash;</div>';
+  const kgCell = hasKg
+    ? '<div class="v">'+r.cartonKg+' <small>kg</small></div>'
+    : '<div class="v na">&mdash;</div>';
+
+  let cartonNote = '';
+  if (!hasPkt && !hasKg) {
+    cartonNote = '<div class="note carton-missing">Carton data not listed for this pack size in the source sheet.</div>';
+  } else if (!hasKg) {
+    cartonNote = '<div class="note carton-missing">Carton weight not listed for this pack size.</div>';
+  }
+
+  resultEl.innerHTML =
+    '<div class="card">'+
+      '<div class="card-head">'+
+        '<div class="no-badge">No '+r.no+'</div>'+
+        '<h2>'+escapeHtml(r.product)+'</h2>'+
+        '<span class="weight">'+escapeHtml(r.weight)+'</span>'+
+      '</div>'+
+      '<div class="section-label">Packing / Wrapper</div>'+
+      '<div class="spec-grid">'+
+        stackBlock +
+        '<div class="spec"><div class="k">Wrapper Length</div><div class="v">'+r.length+' <small>mm</small></div></div>'+
+        '<div class="spec"><div class="k">Wrapper Width</div><div class="v">'+r.width+' <small>mm</small></div></div>'+
+        '<div class="spec"><div class="k">Print</div><div class="v txt">'+printPill(r.print)+'</div></div>'+
+        '<div class="spec"><div class="k">Unwinding</div><div class="v txt">'+pill(r.unwinding)+'</div></div>'+
+      '</div>'+
+      (isSpecial ? '<div class="note"><b>'+escapeHtml(r.slug)+'</b> &mdash; this product is packed by '+escapeHtml(r.slug.toLowerCase())+', so slug length &amp; gauge are not used.</div>' : '')+
+      '<div class="section-label">Carton</div>'+
+      '<div class="spec-grid">'+
+        '<div class="spec carton"><div class="k">Packets / Carton</div>'+pktCell+'</div>'+
+        '<div class="spec carton"><div class="k">Carton Weight</div>'+kgCell+'</div>'+
+      '</div>'+
+      cartonNote +
+    '</div>';
+}
+
+function showEmpty() {
+  resultEl.innerHTML =
+    '<div class="empty">'+
+    '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>'+
+    '<p>Pick a biscuit to see its packing parameters.</p></div>';
+}
+
+function escapeHtml(s){return (s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escapeAttr(s){return escapeHtml(s).replace(/"/g,'&quot;');}
+
+searchEl.addEventListener('input', rebuildProducts);
+productEl.addEventListener('change', onProductChange);
+weightEl.addEventListener('change', onWeightChange);
+
+rebuildProducts();
+</script>
+</body>
+</html>
